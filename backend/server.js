@@ -1,7 +1,7 @@
 require('dotenv').config();
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
+const { connectDB } = require('./config/db');
 
 const app = express();
 app.use(cors());
@@ -13,10 +13,8 @@ app.get('/', (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-mongoose
-  .connect(process.env.MONGODB_URI)
+connectDB()
   .then(() => {
-    console.log('Đã kết nối MongoDB');
     app.listen(PORT, () => console.log(`Server chạy ở cổng ${PORT}`));
   })
   .catch((err) => {
