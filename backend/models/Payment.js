@@ -4,6 +4,7 @@ const {
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
 } = require('../config/constants');
+const normalizeOptionalString = require('../utils/normalizeOptionalString');
 
 /**
  * Khoản thanh toán gắn với Booking:
@@ -46,8 +47,15 @@ const paymentSchema = new mongoose.Schema(
     dueAt: { type: Date },
     paidAt: { type: Date },
 
+    // Mã giao dịch SePay tùy chọn; chỉ định danh mã hợp lệ, không index null/blank.
+    sepayTransactionId: { type: String, set: normalizeOptionalString },
+
     // Số phiếu xác nhận thanh toán (không phải hóa đơn VAT / hóa đơn điện tử)
-    receiptNumber: { type: String, unique: true, sparse: true, trim: true, uppercase: true },
+    receiptNumber: {
+      type: String,
+      set: normalizeOptionalString,
+      uppercase: true,
+    },
     receiptIssuedAt: { type: Date },
 
     lastTransaction: { type: mongoose.Schema.Types.ObjectId, ref: 'Transaction', default: null },
@@ -58,6 +66,25 @@ const paymentSchema = new mongoose.Schema(
   {
     timestamps: true,
     collection: 'payments',
+  }
+);
+
+paymentSchema.index(
+  { sepayTransactionId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      sepayTransactionId: { $type: 'string', $gt: '' },
+    },
+  }
+);
+paymentSchema.index(
+  { receiptNumber: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      receiptNumber: { $type: 'string', $gt: '' },
+    },
   }
 );
 

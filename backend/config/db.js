@@ -3,13 +3,12 @@ const mongoose = require('mongoose');
 /**
  * Kết nối MongoDB Atlas bằng MONGODB_URI hiện có, giữ nguyên database cấu hình.
  */
-async function connectDB() {
-  const uri = process.env.MONGODB_URI;
+async function connectDB(uri = process.env.MONGODB_URI) {
   if (!uri) {
     throw new Error('Thiếu biến môi trường MONGODB_URI');
   }
 
-  const conn = await mongoose.connect(uri);
+  const conn = await mongoose.connect(uri, { autoIndex: false });
   const dbName = conn.connection.db.databaseName;
   const host = conn.connection.host;
   console.log(`Đã kết nối MongoDB (host: ${host}, database: ${dbName})`);

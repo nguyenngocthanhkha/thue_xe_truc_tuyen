@@ -39,7 +39,7 @@ const bookingSchema = new mongoose.Schema(
     driverAssignedBy: { type: String, enum: ['system', 'admin', null], default: null },
     driverAssignmentNote: { type: String, trim: true, maxlength: 500 },
 
-    // Thời gian thuê (quy tắc làm tròn ngày & giờ nhận/trả giữ linh hoạt chờ chốt)
+    // Ngày lịch; ngày trả vẫn được giữ trong lịch để tránh bàn giao trùng ngày.
     startDate: { type: Date, required: true },
     endDate: { type: Date, required: true },
     totalDays: { type: Number, required: true, min: 1 },
@@ -149,8 +149,8 @@ const bookingSchema = new mongoose.Schema(
 );
 
 bookingSchema.pre('validate', function () {
-  if (this.startDate && this.endDate && this.endDate <= this.startDate) {
-    throw new Error('Ngày trả xe phải sau ngày nhận xe');
+  if (this.startDate && this.endDate && this.endDate < this.startDate) {
+    throw new Error('Ngày trả xe không được trước ngày nhận xe');
   }
 
   // Cố định địa điểm nhận và trả tại Đại học Quy Nhơn

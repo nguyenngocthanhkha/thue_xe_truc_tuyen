@@ -1,22 +1,31 @@
 require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
 const { connectDB } = require('./config/db');
+const { ConfigurationError, validateEnv } = require('./config/env');
+const { createApp } = require('./app');
+const { startBookingExpirationScheduler } = require('./services/bookingExpirationScheduler');
 
-const app = express();
-app.use(cors());
-app.use(express.json());
-app.use('/api/auth', require('./routes/auth'));
-app.get('/', (req, res) => {
-  res.json({ message: 'ReCars API đang chạy' });
-});
+const app = createApp();
 
-const PORT = process.env.PORT || 5000;
+async function startServer() {
+  const config = validateEnv();
+  await connectDB(config.mongodbUri);
+  startBookingExpirationScheduler();
 
-connectDB()
-  .then(() => {
-    app.listen(PORT, () => console.log(`Server chạy ở cổng ${PORT}`));
-  })
-  .catch((err) => {
-    console.error('Lỗi kết nối MongoDB:', err.message);
+  return app.listen(config.port, () => {
+    console.log(`Server chạy ở cổng ${config.port}`);
   });
+}
+
+if (require.main === module) {
+  startServer().catch((err) => {
+    if (err instanceof ConfigurationError) {
+      console.error(`Không thể khởi động ReCars API: ${err.message}`);
+    } else {
+      const errorName = (err && err.name) || 'UnknownError';
+      console.error(`Không thể khởi động ReCars API: ${errorName}`);
+    }
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { app, startServer };

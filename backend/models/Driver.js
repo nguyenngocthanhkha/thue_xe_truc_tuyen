@@ -4,6 +4,7 @@ const {
   DRIVER_STATUSES,
   CAR_TYPES,
 } = require('../config/constants');
+const normalizeOptionalString = require('../utils/normalizeOptionalString');
 
 /**
  * Hồ sơ tài xế do Admin quản lý.
@@ -25,7 +26,7 @@ const driverSchema = new mongoose.Schema(
       lowercase: true,
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Email liên hệ không hợp lệ'],
     },
-    idCardNumber: { type: String, trim: true, unique: true, sparse: true },
+    idCardNumber: { type: String, set: normalizeOptionalString },
 
     licenseNumber: {
       type: String,
@@ -64,6 +65,15 @@ const driverSchema = new mongoose.Schema(
   }
 );
 
+driverSchema.index(
+  { idCardNumber: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      idCardNumber: { $type: 'string', $gt: '' },
+    },
+  }
+);
 driverSchema.index({ status: 1, isAvailableForAssignment: 1, licenseClass: 1, maxSeats: 1 });
 driverSchema.index({ phone: 1 });
 
